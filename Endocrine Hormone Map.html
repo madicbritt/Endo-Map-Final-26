@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Endocrine Hormone Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0f2f52;--line:#24496f;--ink:#f4f8fc;--mut:#a9c2da;--sky:#8fd3ff;--pink:#ff5c8a;--sel:#ffe27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1{font-weight:300;font-size:clamp(30px,4.2vw,48px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-weight:500;font-size:22px;margin:0 0 6px}h3{font-weight:700;font-size:16px;margin:16px 0 4px;color:var(--sky)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{padding:22px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+header p{margin:6px 0 0;color:var(--mut);max-width:62ch}
+nav.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px max(4vw,16px) 0;border-bottom:1px solid var(--line)}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;min-height:44px;color:var(--mut);font-weight:500}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--sky)}
+</style>
+<header><div><h1>Endocrine &amp; reproductive hormone map</h1>
+<p>Tap any gland for its hormones, enzymes, control and diseases. Pick an axis to watch the signals run: <span style="color:var(--sky)">blue arrows stimulate</span>, <span style="color:var(--pink)">pink dashed arrows inhibit</span>.</p></div></header>
+<nav class="tabs" role="tablist" id="tabs">
+<button role="tab" data-v="map" aria-selected="true">Body map &amp; axes</button>
+<button role="tab" data-v="adrenal" aria-selected="false">Adrenal layers</button>
+<button role="tab" data-v="steroid" aria-selected="false">Steroid pathway &amp; CAH</button>
+<button role="tab" data-v="cycle" aria-selected="false">Cycle &amp; pregnancy</button>
+<button role="tab" data-v="basics" aria-selected="false">Basics, development &amp; syndromes</button>
+</nav>
+
+<style>
+.view{display:none;padding:16px max(4vw,16px) 40px}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:8px 13px;min-height:40px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--sky);color:#06213a;border-color:var(--sky);font-weight:700}
+.chip.k[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#2a0612}
+.plate{background:linear-gradient(#0c2b4b,#0a2540);border:1px solid var(--line);border-radius:14px}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px 20px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media(max-width:900px){.panel{position:static;max-height:none}}
+.panel ul{margin:4px 0;padding-left:20px}.panel li{margin:3px 0}
+.panel .sub{color:var(--mut);font-size:14px;margin:0}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:6px;background:#173e66;margin:2px 4px 2px 0}
+.dx{border-left:3px solid var(--pink);padding:4px 0 4px 10px;margin:8px 0}
+.dx b{color:#ffd0dc}
+.find{display:flex;gap:8px;margin:0 0 10px}
+.find input{flex:1;font:inherit;font-size:16px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px}
+.note{color:var(--mut);font-size:13px;margin:8px 0 0}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.node rect{fill:#123a62;stroke:#3c6c99;stroke-width:1.5;transition:fill .2s,stroke .2s}
+.node text{fill:var(--ink);font-size:18px;font-weight:500;pointer-events:none}
+.node{cursor:pointer}.node:hover rect{stroke:var(--sky)}
+.node.dim{opacity:.28}.node.sel rect{stroke:var(--sel);stroke-width:3}.node.hit rect{fill:#5a1730;stroke:var(--pink)}
+.edge{fill:none;stroke-width:2.6}
+.edge.s{stroke:var(--sky);stroke-dasharray:9 7;animation:flow 1.1s linear infinite}
+.edge.i{stroke:var(--pink);stroke-dasharray:4 6;animation:flow 1.6s linear infinite reverse}
+@keyframes flow{to{stroke-dashoffset:-32}}
+.elab rect{fill:#0a2540;stroke:none;opacity:.92}.elab text{font-size:16px;fill:var(--ink)}
+.elab.i text{fill:#ffc2d2}
+.ico{fill:#2b6a9c;stroke:#bfe4f5;stroke-width:1.4;pointer-events:none}.ico .hi{fill:var(--sky);stroke:none}
+</style>
+<section class="view on" id="v-map">
+<div class="chips" id="axes"></div>
+<div class="grid">
+<div><div class="find"><input id="q" placeholder="Search a disease, drug or hormone (e.g. Klinefelter, cabergoline, inhibin)" aria-label="Search the map"></div>
+<div class="scroll plate"><svg id="map" viewBox="0 0 1450 1065" style="width:100%;min-width:900px;display:block" role="img" aria-label="Map of endocrine glands"></svg></div>
+<p class="note">Glands sit roughly where they are in the body, spread a little so the arrows stay readable. Arrows show the selected axis only.</p></div>
+<aside class="panel" id="panel" aria-live="polite"></aside>
+</div></section>
+
+<section class="view" id="v-adrenal">
+<div class="grid">
+<div class="plate" style="padding:10px"><svg id="adr" viewBox="0 0 720 520" style="width:100%;display:block" role="img" aria-label="Layers of the adrenal gland"></svg>
+<p class="note" style="padding:0 10px 6px">Outside to inside: capsule, zona glomerulosa, fasciculata, reticularis, medulla. Memory aid from the course: "salt, sugar, sex" gets sweeter the deeper you go.</p></div>
+<aside class="panel" id="apanel"></aside></div></section>
+
+<section class="view" id="v-steroid">
+<p style="margin:0 0 6px;color:var(--mut)">Pick a deficiency or a drug. Blocked steps turn pink, products that build up glow, and products that cannot be made fade out.</p>
+<div class="chips" id="defs"></div>
+<div class="grid">
+<div class="scroll plate"><svg id="ster" viewBox="0 0 900 625" style="width:100%;min-width:620px;display:block" role="img" aria-label="Steroid synthesis pathway"></svg></div>
+<aside class="panel" id="spanel"></aside></div></section>
+
+<section class="view" id="v-cycle">
+<div class="chips" id="cmode"></div>
+<div class="grid">
+<div><div class="plate" style="padding:10px"><svg id="cyc" viewBox="0 0 720 360" style="width:100%;display:block" role="img" aria-label="Hormone curves"></svg></div>
+<div style="display:flex;gap:12px;align-items:center;margin:12px 0">
+<button class="chip" id="play" style="min-width:90px">▶ Play</button>
+<input type="range" id="day" min="1" max="28" value="1" style="flex:1;accent-color:#8fd3ff;min-height:44px" aria-label="Day">
+<b id="dlab" style="min-width:86px;text-align:right;white-space:nowrap"></b></div>
+<p class="note">Curve shapes are schematic, drawn to show direction and timing, not measured values.</p></div>
+<aside class="panel" id="cpanel"></aside></div></section>
+
+<style>
+.bx{max-width:1240px}.bx h2{margin:26px 0 8px}.bx h2:first-child{margin-top:4px}.bx p{color:var(--mut);margin:0 0 8px;max-width:75ch}
+.tb{border-collapse:collapse;width:100%;font-size:15px;margin:4px 0 10px;background:var(--bg2);border-radius:10px;overflow:hidden}
+.tb th,.tb td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.tb th{background:#173e66;font-weight:700}.tb td:first-child{font-weight:700;color:#ffd0dc}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 24px}
+</style>
+<section class="view" id="v-basics"><div class="bx">
+<div class="cols"><div>
+<h2>Three classes of hormone</h2>
+<div class="scroll"><table class="tb"><tr><th>Class</th><th>Travels</th><th>Receptor</th><th>Speed</th></tr>
+<tr><td>Peptides and proteins (all hypothalamic, pituitary, parathyroid, pancreatic and gut hormones)</td><td>Free in blood; stored in vesicles, released in seconds</td><td>Cell surface</td><td>Fast, brief</td></tr>
+<tr><td>Catecholamines (epinephrine, norepinephrine, dopamine)</td><td>Like peptides: free, stored in vesicles</td><td>Cell surface</td><td>Fast, brief</td></tr>
+<tr><td>Thyroid hormones (T4, T3)</td><td>Bound to TBG; stored outside the cell in thyroglobulin colloid</td><td>Nucleus</td><td>Slow, long</td></tr>
+<tr><td>Steroids (cortisol, aldosterone, sex steroids, calcitriol)</td><td>Bound to carriers; not stored, so release = synthesis</td><td>Cytoplasm or nucleus</td><td>Slow, long</td></tr></table></div>
+<p>Histology clue: protein-makers have rough ER and Golgi; steroid-makers have smooth ER, lipid droplets and mitochondria with tubular cristae.</p>
+</div><div>
+<h2>Second messengers</h2>
+<div class="scroll"><table class="tb"><tr><th>Pathway</th><th>Hormones</th></tr>
+<tr><td>Gs → cAMP → PKA</td><td>ACTH, TSH, LH, FSH, hCG, PTH, glucagon, CRH, GHRH, ADH (V2), calcitonin, beta-adrenergic</td></tr>
+<tr><td>Gq → PLC → IP3, Ca²⁺, DAG</td><td>TRH, GnRH, oxytocin, ADH (V1), angiotensin II, alpha-1</td></tr>
+<tr><td>Gi → less cAMP</td><td>Somatostatin, dopamine (D2), alpha-2</td></tr>
+<tr><td>Guanylyl cyclase → cGMP</td><td>ANP (membrane receptor), nitric oxide (soluble enzyme)</td></tr>
+<tr><td>Receptor tyrosine kinase</td><td>Insulin, IGF-1</td></tr>
+<tr><td>JAK-STAT (receptor recruits a kinase)</td><td>GH, prolactin</td></tr>
+<tr><td>Intracellular receptor (transcription factor)</td><td>Cortisol, aldosterone, estrogen, progesterone, testosterone, calcitriol, T3</td></tr></table></div>
+</div></div>
+
+<h2>Where is the lesion? Primary, secondary, tertiary</h2>
+<div class="scroll"><table class="tb"><tr><th>Level</th><th>Releasing hormone</th><th>Pituitary hormone</th><th>Target hormone</th><th>Example</th></tr>
+<tr><td>Primary (target gland)</td><td>Opposite to target</td><td>Opposite to target</td><td>High or low</td><td>Addison: cortisol low, ACTH high. Graves: T4 high, TSH low</td></tr>
+<tr><td>Secondary (pituitary)</td><td>Opposite</td><td>Same direction as target</td><td>Same direction</td><td>Pituitary failure: ACTH low, cortisol low</td></tr>
+<tr><td>Tertiary (hypothalamus)</td><td>Same direction</td><td>Same direction</td><td>Same direction</td><td>Kallmann: GnRH, LH, FSH, sex steroids all low</td></tr></table></div>
+
+<div class="cols"><div>
+<h2>Multiple endocrine neoplasia</h2>
+<div class="scroll"><table class="tb"><tr><th>Syndrome</th><th>Gene</th><th>Tumors</th></tr>
+<tr><td>MEN 1</td><td>MEN1 (menin)</td><td>Pituitary (prolactinoma), parathyroid, pancreas (gastrinoma → Zollinger-Ellison)</td></tr>
+<tr><td>MEN 2A</td><td>RET</td><td>Medullary thyroid cancer, pheochromocytoma, hyperparathyroidism</td></tr>
+<tr><td>MEN 2B</td><td>RET</td><td>Medullary thyroid cancer, pheochromocytoma, mucosal neuromas, Marfan-like build; no hyperparathyroidism</td></tr></table></div>
+</div><div>
+<h2>Autoimmune polyendocrine syndromes</h2>
+<div class="scroll"><table class="tb"><tr><th>Syndrome</th><th>Components</th></tr>
+<tr><td>APS 2 (most common)</td><td>Autoimmune Addison + autoimmune thyroid disease (Hashimoto or Graves) + type 1 diabetes; usually no hypoparathyroidism</td></tr>
+<tr><td>APS 1 (APECED, AIRE gene)</td><td>Addison + hypoparathyroidism + chronic mucocutaneous candidiasis + ectodermal dystrophy</td></tr></table></div>
+</div></div>
+
+<h2>Sexual development: four signals in order</h2>
+<div class="scroll"><table class="tb"><tr><th>Signal</th><th>Source</th><th>Timing</th><th>Effect</th></tr>
+<tr><td>SRY (with SF-1 → SOX9)</td><td>Y chromosome</td><td>Weeks 6–7</td><td>Gonad becomes a testis; without SRY, WNT4 makes an ovary</td></tr>
+<tr><td>AMH</td><td>Sertoli cells</td><td>From week 7</td><td>Müllerian ducts regress (no uterus, tubes, upper vagina)</td></tr>
+<tr><td>Testosterone</td><td>Leydig cells (driven by placental hCG, then fetal LH)</td><td>Weeks 8–9</td><td>Keeps Wolffian ducts: epididymis, vas deferens, seminal vesicles</td></tr>
+<tr><td>DHT</td><td>5-alpha-reductase in urogenital sinus and genital tubercle</td><td></td><td>Penis, scrotum, penile urethra, prostate</td></tr></table></div>
+<p>No testis means no AMH and no testosterone, so ducts and genitalia develop female without needing ovarian hormones.</p>
+<div class="scroll"><table class="tb"><tr><th>Condition</th><th>Gonad</th><th>Müllerian</th><th>Wolffian</th><th>Picture</th></tr>
+<tr><td>5-alpha-reductase deficiency (46,XY)</td><td>Testes</td><td>Regress</td><td>Present</td><td>Female or ambiguous at birth; virilizes at puberty</td></tr>
+<tr><td>Complete androgen insensitivity (46,XY)</td><td>Testes</td><td>Regress</td><td>Regress</td><td>Female, breasts develop (aromatized T), sparse hair, no uterus, high LH and T</td></tr>
+<tr><td>Testosterone synthesis defect (46,XY)</td><td>Testes</td><td>Regress (AMH normal)</td><td>Absent or incomplete</td><td>Female or ambiguous</td></tr>
+<tr><td>Swyer (46,XY gonadal dysgenesis)</td><td>Streak</td><td>Persist</td><td>Regress</td><td>Female with uterus</td></tr>
+<tr><td>Turner (45,X)</td><td>Streak</td><td>Persist</td><td>Regress</td><td>Short stature, primary amenorrhea, high FSH and LH</td></tr>
+<tr><td>Klinefelter (47,XXY)</td><td>Small firm testes</td><td>Regress</td><td>Present</td><td>Tall, gynecomastia, azoospermia; FSH very high, LH high, T low</td></tr>
+<tr><td>Müllerian agenesis (MRKH, 46,XX)</td><td>Normal ovaries</td><td>Absent</td><td>Regress</td><td>Primary amenorrhea with normal breasts and pubic hair</td></tr></table></div>
+
+<div class="cols"><div>
+<h2>Making eggs</h2>
+<ul><li>Fetal oogonia become primary oocytes and arrest in prophase I (diplotene) by about 20 weeks, for up to 50 years.</li><li>The LH surge completes meiosis I: secondary oocyte + first polar body, then arrest in metaphase II.</li><li>Fertilization completes meiosis II: the second polar body proves fertilization.</li><li>Atresia removes 99.9% of follicles; only a few hundred are ever ovulated.</li></ul>
+</div><div>
+<h2>Making sperm</h2>
+<ul><li>Spermatogonia (A dark reserve, A pale, B) divide by mitosis in the basal compartment.</li><li>Primary spermatocytes spend up to 22 days in prophase I; secondary spermatocytes finish meiosis II within hours.</li><li>Spermiogenesis: acrosome from Golgi, nucleus elongates, flagellum grows, histones replaced by protamines.</li><li>Unlike oocytes, spermatocytes enter meiosis continuously from puberty onward.</li></ul>
+</div></div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+/* ---------------- GLAND DATA ---------------- */
+const N={
+hyp:{x:500,y:60,n:'Hypothalamus',sub:'Neurons that release hormones into the pituitary portal blood, or down axons to the posterior pituitary',h:['TRH → TSH (also raises prolactin)','CRH → ACTH','GnRH → LH, FSH (must pulse; continuous GnRH shuts the pituitary down)','GHRH → GH','Somatostatin ⊣ GH (and TSH)','Dopamine ⊣ prolactin (the dominant control of prolactin is inhibition)','ADH and oxytocin are made in the supraoptic and paraventricular nuclei and carried down axons'],e:['Pulse frequency matters: fast GnRH pulses favor LH, slow pulses favor FSH'],dx:[['Kallmann syndrome','GnRH deficiency with loss of smell; low LH, FSH and sex steroids'],['Functional hypothalamic amenorrhea','Stress, weight loss or exercise slows GnRH; low LH, FSH and estradiol'],['Central diabetes insipidus','Too little ADH: dilute urine that concentrates after desmopressin'],['Tertiary disorders','Problem at the hypothalamus: low releasing hormone, low pituitary hormone, low target hormone']],rx:['GnRH agonists (leuprolide): pulsatile use stimulates, continuous use suppresses','GnRH antagonists suppress at once, with no flare','Octreotide and pasireotide: somatostatin analogs']},
+ant:{x:415,y:150,n:'Anterior pituitary',sub:'Adenohypophysis; glandular tissue reached by the hypophyseal portal system',h:['Somatotrophs: GH','Lactotrophs: prolactin','Corticotrophs: ACTH (cut from POMC, which also yields MSH)','Thyrotrophs: TSH','Gonadotrophs: LH and FSH','TSH, LH, FSH and hCG share an alpha subunit; the beta subunit gives each its action'],e:['Long, short and ultrashort feedback loops all converge here'],dx:[['Prolactinoma','Most common pituitary adenoma: galactorrhea, amenorrhea, low libido; treat with a dopamine agonist'],['Mass effect','Pressing on the optic chiasm gives bitemporal hemianopia; a stalk lesion raises prolactin (lost dopamine)'],['Acromegaly / gigantism','GH excess: screen with IGF-1, confirm by GH failing to suppress with oral glucose'],['Cushing disease','ACTH-secreting adenoma; high-dose dexamethasone suppresses it'],['Hypopituitarism','Gradual loss usually takes gonadotropins first, so hypogonadism is often the first sign; apoplexy (bleeding into an adenoma) causes sudden low blood pressure from lost ACTH'],['Sheehan syndrome','Postpartum pituitary infarction after hemorrhage: first sign is failure to lactate, then amenorrhea, central hypothyroidism, adrenal failure, loss of pubic hair'],['GH deficiency','Short stature in children; low IGF-1']],rx:['Cabergoline, bromocriptine (dopamine agonists)','Octreotide; pegvisomant (GH receptor blocker)','Cosyntropin (ACTH analog for testing)']},
+post:{x:590,y:150,n:'Posterior pituitary',sub:'Neurohypophysis; axon terminals store hormones made in the hypothalamus',h:['ADH (vasopressin): V2 receptors put aquaporin-2 into collecting-duct cells; V1 receptors constrict vessels','Released for high plasma osmolality and low blood volume','Oxytocin: uterine contraction in labor (stretch reflex) and milk ejection with suckling'],e:[],dx:[['Central DI','No ADH: polyuria, dilute urine, high-normal sodium; urine concentrates with desmopressin'],['Nephrogenic DI','Kidney ignores ADH (lithium, for example); no response to desmopressin'],['SIADH','Too much ADH: low sodium, inappropriately concentrated urine, euvolemic; restrict water']],rx:['Desmopressin for central DI','ADH-receptor antagonists (vaptans) for SIADH','Oxytocin to induce or augment labor']},
+pin:{x:665,y:60,n:'Pineal',sub:'Makes melatonin at night; also the diffuse neuroendocrine system',h:['Melatonin, made from serotonin, rises in darkness'],e:['Light → retina → suprachiasmatic nucleus → sympathetic chain → norepinephrine on pinealocytes; light switches release off','Diffuse neuroendocrine (APUD) cells sit singly in gut, airways, thymus, heart and other organs'],dx:[['Neuroendocrine tumors','Stain for chromogranin, with dense-core granules: pheochromocytoma, medullary thyroid cancer, neuroblastoma']],rx:[]},
+thy:{x:470,y:245,n:'Thyroid',sub:'Follicular cells make T4 and T3; parafollicular C cells make calcitonin',h:['T4 (mostly) and T3, carried mainly by TBG','Calcitonin (C cells): lowers calcium by slowing osteoclasts'],e:['NIS sodium-iodide symporter traps iodide','Thyroid peroxidase (TPO): oxidizes, organifies and couples iodine on thyroglobulin','Deiodinases in tissues turn T4 into active T3','Wolff-Chaikoff: a big iodide load briefly halts hormone synthesis','Reverse T3 is the inactive product; giving levothyroxine raises both T3 and rT3'],dx:[['Graves disease','TSH-receptor stimulating antibodies: high T4/T3, low TSH, eye disease, diffuse goiter'],['Hashimoto thyroiditis','Anti-TPO antibodies: high TSH, low T4; most common cause of hypothyroidism with iodine sufficiency'],['Central hypothyroidism','Low TSH with low T4'],['Thyroid storm / myxedema coma','The life-threatening extremes of excess and deficiency'],['Subacute granulomatous (de Quervain)','Painful, tender gland after a viral illness, high ESR: hyperthyroid, then hypothyroid, then recovery; low radioiodine uptake; granulomas and giant cells'],['Painless / postpartum thyroiditis','Painless enlargement, often after delivery, with a mild early hyperthyroid phase'],['Riedel thyroiditis','Rock-hard fibrosis extending outside the gland; mimics cancer'],['Goiter','Any enlarged thyroid, diffuse or nodular, toxic or nontoxic; endemic goiter from iodine lack or goitrogens'],['Thyroid tumors','Papillary is the most common cancer; medullary comes from C cells (high calcitonin, MEN 2)'],['Congenital hypothyroidism','Cretinism if untreated'],['Thyroid hormone resistance','High T4 and T3 with normal or high TSH']],rx:['Amiodarone can cause hypo- or hyperthyroidism','Levothyroxine','Methimazole; PTU (first trimester, thyroid storm; also blocks T4→T3)','Radioactive iodine, iodide, beta-blockers']},
+pth:{x:640,y:245,n:'Parathyroids',sub:'Chief cells sense calcium through the calcium-sensing receptor',h:['PTH: raises calcium, lowers phosphate'],e:['PTH acts on bone (resorption via osteoblast RANKL), kidney (more calcium reabsorbed, phosphate excreted) and switches on renal 1-alpha-hydroxylase','Blood calcium: about half free (the active, regulated form), ~40% on proteins (mostly albumin), ~10% complexed; 99% of body calcium is in bone','Correct total calcium: add 0.8 mg/dL for every 1 g/dL that albumin is below 4','Alkalosis increases albumin binding and lowers free calcium'],dx:[['Primary hyperparathyroidism','High calcium with high or inappropriately normal PTH, low phosphate (usually an adenoma)'],['Secondary hyperparathyroidism','High PTH responding to low calcium, as in kidney failure or vitamin D lack'],['Hypoparathyroidism','Low calcium, high phosphate, low PTH (often after neck surgery)'],['Pseudohypoparathyroidism','PTH resistance: low calcium, high phosphate, high PTH'],['Humoral hypercalcemia of malignancy','PTHrP raises calcium while PTH is suppressed']],rx:['Cinacalcet (calcimimetic)','Teriparatide (intermittent PTH builds bone)']},
+bone:{x:830,y:300,n:'Bone',sub:'Osteoblasts build; osteoclasts resorb; osteocytes make FGF-23',h:['FGF-23: makes the kidney excrete phosphate and blocks 1-alpha-hydroxylase'],e:['Osteoblasts express RANKL, which activates osteoclasts; OPG is the decoy'],dx:[['Osteoporosis','Low bone mass; glucocorticoids and estrogen loss accelerate it'],['Paget disease','Disordered remodeling; high alkaline phosphatase']],rx:['Bisphosphonates','Denosumab (anti-RANKL)','Romosozumab (anti-sclerostin)','Calcitonin']},
+brst:{x:180,y:300,n:'Breast',sub:'Target of estrogen, progesterone, prolactin and oxytocin',h:['Estrogen: ducts; progesterone: lobules and alveoli','Prolactin: milk synthesis','Oxytocin: milk ejection'],e:['High estrogen and progesterone in pregnancy block milk production until they fall at delivery','Lactation needs estrogen, progesterone, prolactin (with hPL) and oxytocin actively, plus cortisol, insulin, PTH and GH permissively','Suckling raises prolactin and oxytocin; prolactin suppresses GnRH (lactational amenorrhea)'],dx:[['Galactorrhea','Think high prolactin: prolactinoma, stalk compression, dopamine blockers, primary hypothyroidism (TRH)'],['Gynecomastia','Raised estrogen-to-androgen effect, e.g. anabolic steroids aromatized, Klinefelter']],rx:['Dopamine agonists stop lactation']},
+liv:{x:300,y:420,n:'Liver',sub:'A hormone factory and processor',h:['IGF-1 (in response to GH)','Angiotensinogen','25-hydroxylation of vitamin D','Binding globulins: TBG, SHBG, CBG'],e:['Fetal liver 16-alpha-hydroxylase makes the precursor of estriol'],dx:[],rx:[]},
+ctx:{x:480,y:400,n:'Adrenal cortex',sub:'Three zones: glomerulosa, fasciculata, reticularis (see Adrenal layers tab)',h:['Aldosterone (glomerulosa)','Cortisol (fasciculata, some reticularis)','DHEA, androstenedione (reticularis)'],e:['StAR (rate-limiting) and CYP11A1 desmolase in all zones','Aldosterone synthase only in the glomerulosa','17-alpha-hydroxylase / 17,20-lyase in fasciculata and reticularis'],dx:[['Addison disease (primary)','Low cortisol and aldosterone, high ACTH: skin darkening, low sodium, high potassium'],['Secondary adrenal insufficiency','Low ACTH: no skin darkening, aldosterone preserved'],['Cushing syndrome','Cortisol excess; sort by ACTH and dexamethasone suppression'],['Primary hyperaldosteronism (Conn)','High aldosterone, low renin, hypertension, low potassium'],['Congenital adrenal hyperplasia','See the steroid pathway tab']],rx:['Hydrocortisone, prednisone, dexamethasone','Fludrocortisone','Ketoconazole, metyrapone (block synthesis); mifepristone (blocks receptor)','Spironolactone, eplerenone']},
+med:{x:680,y:400,n:'Adrenal medulla',sub:'Chromaffin cells from neural crest; a modified sympathetic ganglion',h:['About 80% epinephrine, 20% norepinephrine','Epinephrine binds beta-2 much more strongly than norepinephrine; both bind alpha and beta-1 about equally','Fight-or-flight: higher glucose, BP, heart rate, bronchodilation; muscle vessels dilate, skin and gut vessels constrict'],e:['Tyrosine hydroxylase (rate-limiting): tyrosine → DOPA','DOPA → dopamine → norepinephrine','PNMT: norepinephrine → epinephrine, induced by cortisol arriving from the cortex in portal blood','Breakdown by COMT and MAO gives metanephrines and VMA'],dx:[['Pheochromocytoma','Episodic high blood pressure, sweating, palpitations; plasma or urine metanephrines; alpha-blockade before beta'],['Neuroblastoma','Childhood neural crest tumor of the medulla'],['MEN 2A / 2B','Pheochromocytoma with medullary thyroid cancer (2A adds hyperparathyroidism; 2B adds mucosal neuromas). See the Basics tab'],['Catecholamines vs cortisol','Catecholamines run the seconds-long stress response; cortisol runs the hours-to-days response and keeps vessels responsive to catecholamines']],rx:['Phenoxybenzamine before surgery for pheochromocytoma']},
+kid:{x:500,y:500,n:'Kidney',sub:'Endocrine source and endocrine target',h:['Renin (juxtaglomerular cells)','Calcitriol via 1-alpha-hydroxylase'],e:['1-alpha-hydroxylase: switched on by PTH and low phosphate, switched off by FGF-23 and calcitriol'],dx:[['Chronic kidney disease','Low calcitriol, high phosphate → secondary hyperparathyroidism'],['Nephrogenic DI','Collecting duct ignores ADH']],rx:['Calcitriol','Sevelamer (phosphate binder)']},
+pan:{x:700,y:490,n:'Pancreas (islets)',sub:'Alpha, beta and delta cells of the islets of Langerhans',h:['Beta: insulin (and amylin), with C-peptide in equal amounts','Alpha: glucagon','Delta: somatostatin'],e:['Glucose enters by GLUT2 → glucokinase → ATP closes K-ATP channels → depolarization → calcium entry → insulin release','Glucagon (Gs, cAMP) acts mainly on liver: glycogen breakdown and gluconeogenesis; needs liver glycogen to work','Amylin (with insulin) slows gastric emptying and inhibits glucagon; absent in type 1, forms islet amyloid in type 2','Somatostatin (Gi) inhibits both insulin and glucagon'],dx:[['Type 1 diabetes','Autoimmune beta-cell loss; risk of DKA'],['Type 2 diabetes','Insulin resistance with failing beta cells; risk of HHS'],['DKA vs HHS','DKA: ketones and acidosis; HHS: extreme glucose and osmolality with few ketones'],['Insulinoma vs injected insulin','High insulin with high C-peptide = insulinoma (or sulfonylurea); low C-peptide = exogenous insulin'],['Counterregulation','When glucose falls: glucagon first, then epinephrine, then cortisol and GH. Glucagon fails after an alcohol binge, starvation or liver disease (no glycogen): give IV dextrose'],['Gestational diabetes','hPL-driven insulin resistance in pregnancy']],rx:['Insulins','Metformin','Sulfonylureas (close K-ATP)','GLP-1 agonists, DPP-4 inhibitors','SGLT2 inhibitors','Thiazolidinediones']},
+gut:{x:870,y:470,n:'Gut & fat',sub:'Appetite and incretin signals',h:['GLP-1 and GIP (incretins) boost glucose-driven insulin release','Ghrelin (stomach): hunger, stimulates GH','Leptin (fat): satiety','Calcitriol target: calcium absorption'],e:['Fat tissue aromatizes androgens to estrogen'],dx:[],rx:[]},
+ov:{x:290,y:640,n:'Ovary',sub:'Theca, granulosa and corpus luteum',h:['Theca (LH): androstenedione','Granulosa (FSH): aromatase turns androgen into estradiol; inhibin B','Corpus luteum: progesterone, estradiol, inhibin A'],e:['Two-cell, two-gonadotropin model: theca has 17-alpha-hydroxylase/17,20-lyase, granulosa has aromatase','Oocytes arrest in prophase I until the LH surge, then in metaphase II until fertilization','Inhibin, activin and follistatin fine-tune FSH','Hormonal contraception: steroid negative feedback blocks gonadotropins, so no follicle grows and no ovulation occurs'],dx:[['PCOS','High LH relative to FSH, androgen excess, anovulation, polycystic ovaries, insulin resistance'],['Primary ovarian insufficiency / Turner','Ovaries fail: low estradiol, high FSH and LH'],['Menopause','Follicles run out: estradiol falls, FSH rises'],['Hyperprolactinemia','Prolactin suppresses GnRH: low LH, FSH, estradiol'],['Amenorrhea workup','hCG first; then PCOS signs, TSH, prolactin. Progestin challenge: bleed = anovulation. No bleed: estrogen-progestin challenge; bleed = low estrogen (check FSH: high = ovary, low = hypothalamus/pituitary); still no bleed = uterus or outflow (Asherman)'],['Menopause labs','FSH very high (above LH), estradiol and inhibin low'],['Ovarian tumors','Granulosa cell tumors make estrogen; Sertoli-Leydig tumors make androgen']],rx:['Combined hormonal contraceptives','Tamoxifen, raloxifene (SERMs); fulvestrant (SERD)','Anastrozole, letrozole, exemestane (aromatase inhibitors)','Letrozole (first-line ovulation induction in PCOS), clomiphene','Gonadotropins for infertility']},
+ute:{x:500,y:640,n:'Uterus',sub:'Endometrium tracks the ovarian hormones',h:['Estrogen: proliferative phase','Progesterone: secretory phase','Oxytocin and prostaglandins: contraction'],e:['Withdrawal of progesterone and estrogen when the corpus luteum dies causes menstruation','Labor: estrogen multiplies oxytocin receptors; prostaglandins F2-alpha and E2 are the main stimulus; oxytocin (Gq) adds contractions; relaxin ripens the cervix','Ferguson reflex: cervical stretch → oxytocin bursts → stronger contractions (positive feedback)','After delivery, oxytocin clamps placental-site vessels'],dx:[['Endometrial hyperplasia','Unopposed estrogen'],['Endometriosis','Ectopic endometrium; cyclic pain']],rx:['Progestins protect the endometrium','Oxytocin, prostaglandins; tocolytics for preterm labor']},
+tes:{x:710,y:640,n:'Testis',sub:'Leydig cells between tubules; Sertoli cells line the seminiferous tubules',h:['Leydig (LH): testosterone','Sertoli (FSH): androgen-binding protein, inhibin B, support of sperm; AMH in the fetus','Sertoli aromatase makes some estradiol'],e:['5-alpha-reductase in prostate, skin and external genitalia turns testosterone into DHT','Sertoli tight junctions form the blood-testis barrier; spermatogenesis needs high local testosterone plus FSH','Erection: parasympathetic S2–S4, nitric oxide → cGMP. Emission: sympathetic T10–L2, alpha-1'],dx:[['Klinefelter (47,XXY)','Primary hypogonadism: small firm testes, low testosterone, high LH and FSH'],['Kallmann / secondary hypogonadism','Low testosterone with low or normal LH and FSH'],['Androgen insensitivity','Normal or high testosterone and LH, female external genitalia, no uterus'],['5-alpha-reductase deficiency','Ambiguous genitalia at birth, virilizes at puberty'],['Anabolic steroid use','Low LH and FSH, small testes, infertility']],rx:['Testosterone','Finasteride (5-alpha-reductase)','Flutamide, bicalutamide, enzalutamide (androgen-receptor blockers)','Leuprolide (continuous), degarelix, relugolix','PDE5 inhibitors (sildenafil, tadalafil)']},
+pla:{x:500,y:740,n:'Placenta & fetus',sub:'Mother, placenta and fetus each supply a missing enzyme',h:['hCG (syncytiotrophoblast, acts on LH receptor)','Progesterone from maternal cholesterol','Estriol (needs fetal adrenal DHEA-S and fetal liver)','hPL: maternal insulin resistance, shunts glucose to the fetus'],e:['Placenta has desmolase, 3-beta-HSD and aromatase but lacks CYP17','Fetal adrenal makes DHEA-S; fetal liver 16-alpha-hydroxylates it'],dx:[['Molar pregnancy','Very high hCG'],['Gestational diabetes','hPL-driven insulin resistance'],['Low estriol','Fetal adrenal or liver problem, anencephaly, trisomy 21 or 18 on the quad screen']],rx:[]},
+tis:{x:880,y:740,n:'Body tissues',sub:'Targets of T3, cortisol, catecholamines, insulin, androgens',h:['Most cells convert T4 to T3','Muscle and fat take up glucose by GLUT4 under insulin'],e:[],dx:[],rx:[]},
+pro:{x:0,y:0,n:'Prostate',sub:'Needs DHT throughout life',h:['DHT, made from testosterone by 5-alpha-reductase'],e:['Alpha-1A receptors set smooth-muscle tone in the prostate and bladder neck (the dynamic part of BPH obstruction)','DHT builds the gland bulk (the static part)'],dx:[['BPH','Nodular hyperplasia of the transition zone; lower urinary tract symptoms, outlet obstruction'],['Prostate cancer','Usually peripheral zone; androgen-dependent']],rx:['Alpha-1 blockers (tamsulosin): relief in days, no shrinkage','5-alpha-reductase inhibitors (finasteride, dutasteride): shrink the gland over months','Continuous GnRH agonist (cover the flare with an antiandrogen), GnRH antagonists','Androgen-receptor blockers with castration for metastatic cancer']}
+};
+const POS={hyp:[725,92],pin:[960,58],ant:[600,205],post:[850,205],thy:[725,330],pth:[975,330],brst:[480,440],bone:[300,560],liv:[540,560],pan:[930,545],ctx:[620,665],med:[870,665],kid:[725,775],gut:[1190,680],ov:[500,890],ute:[725,890],pla:[965,890],tes:[725,1010],tis:[1190,880],pro:[985,1010]};
+for(const k in POS){N[k].x=POS[k][0];N[k].y=POS[k][1]}
+const THY='<ellipse cx="-8" cy="1" rx="6" ry="11" transform="rotate(-12 -8 1)"/><ellipse cx="8" cy="1" rx="6" ry="11" transform="rotate(12 8 1)"/><path d="M-4 5h8" stroke-width="4"/>';
+const ICO={
+hyp:'<path d="M-15 3c-2-10 6-17 13-15 6-5 16 0 16 7 3 6-1 12-7 12-3 4-11 4-14 0-5 1-8-1-8-4z"/><circle class="hi" cx="1" cy="6" r="3.5"/>',
+ant:'<path d="M0-15V-3" fill="none"/><ellipse class="hi" cx="-5" cy="5" rx="7" ry="6.5"/><ellipse cx="6" cy="5" rx="5.5" ry="5.5"/>',
+post:'<path d="M0-15V-3" fill="none"/><ellipse cx="-5" cy="5" rx="7" ry="6.5"/><ellipse class="hi" cx="6" cy="5" rx="5.5" ry="5.5"/>',
+pin:'<path d="M0-14c7 4 10 11 8 18-2 7-6 10-8 10s-6-3-8-10C-10-3-7-10 0-14z"/><path d="M-6-2l12 6M-7 5l12 5M6-4L-4 10" fill="none"/>',
+thy:THY,
+pth:'<g opacity=".5">'+THY+'</g><circle class="hi" cx="-9" cy="-6" r="3"/><circle class="hi" cx="-9" cy="8" r="3"/><circle class="hi" cx="9" cy="-6" r="3"/><circle class="hi" cx="9" cy="8" r="3"/>',
+brst:'<circle cx="0" cy="2" r="13"/><path d="M0 2l-6-6M0 2l6-6M0 2v-9M0 2l-7 4M0 2l7 4" fill="none"/><circle class="hi" cx="0" cy="2" r="2.5"/>',
+bone:'<g transform="rotate(-35)" style="stroke:none;fill:#bfe4f5"><path d="M-10-3h20v6h-20z"/><circle cx="-11" cy="-4" r="4"/><circle cx="-11" cy="4" r="4"/><circle cx="11" cy="-4" r="4"/><circle cx="11" cy="4" r="4"/></g>',
+liv:'<path d="M-15-4c4-8 22-10 29-6 3 3-2 10-10 14-7 4-14 6-17 4-3-3-4-8-2-12z"/>',
+ctx:'<ellipse cx="0" cy="8" rx="11" ry="7" opacity=".45"/><path class="hi" d="M-10 1c0-8 5-13 10-15 5 2 10 7 10 15z"/><path d="M-4 1c0-4 2-7 4-8 2 1 4 4 4 8z"/>',
+med:'<ellipse cx="0" cy="8" rx="11" ry="7" opacity=".45"/><path d="M-10 1c0-8 5-13 10-15 5 2 10 7 10 15z"/><path class="hi" d="M-4 1c0-4 2-7 4-8 2 1 4 4 4 8z"/>',
+kid:'<path d="M4-13c-10-2-17 5-17 13s7 15 17 13c4-1 4-6 1-8-3-2-3-8 0-10 3-2 3-7-1-8z"/>',
+pan:'<path d="M-15 2c0-6 6-8 10-6 6 3 12-3 18-2 3 1 3 5 0 6-7 2-12 7-19 8-5 1-9-1-9-6z"/><circle class="hi" cx="2" cy="2" r="2.5"/>',
+gut:'<path d="M-12-11h24v6h-22v6h22v6h-22v6h22" fill="none" stroke-width="3"/>',
+ov:'<ellipse rx="14" ry="10"/><circle class="hi" cx="-5" cy="-2" r="3.5"/><circle class="hi" cx="4" cy="3" r="2.5"/><circle class="hi" cx="6" cy="-4" r="1.8"/>',
+ute:'<path d="M-15-9c5 0 8 3 10 3h10c2 0 5-3 10-3" fill="none"/><path d="M-7-6h14c0 9-3 13-5 15v5h-4v-5c-2-2-5-6-5-15z"/>',
+tes:'<ellipse cx="-2" cy="3" rx="9" ry="11"/><path d="M6-9c6 2 8 10 5 17" fill="none" stroke-width="3"/>',
+pla:'<ellipse cx="0" cy="-2" rx="14" ry="9"/><path d="M0-2c3 6-4 9 0 15" fill="none" stroke-width="2.5"/><circle class="hi" cx="0" cy="-2" r="3"/>',
+tis:'<circle r="13"/><circle class="hi" cx="2" cy="1" r="4.5"/>',
+pro:'<path d="M0-11c9 0 13 6 11 13-2 6-7 9-11 9s-9-3-11-9c-2-7 2-13 11-13z"/><path d="M0-14V13" fill="none" stroke-width="2.5"/>'};
+/* ---------------- AXES ---------------- */
+const AX=[
+{id:'hpa',n:'HPA (cortisol)',ed:[['hyp','ant','CRH','s'],['ant','ctx','ACTH','s'],['ctx','tis','cortisol','s',.2],['ctx','ant','cortisol','i',-.25],['ctx','hyp','cortisol','i',.55]],st:['Stress and the morning circadian peak drive CRH.','CRH makes corticotrophs process POMC and release ACTH.','ACTH acts on MC2 receptors (Gs, cAMP): frees cholesterol and switches on StAR.','Cortisol feeds back on both hypothalamus and pituitary.','ACTH is trophic for fasciculata and reticularis, so long-term steroids shrink them.'],dx:[['Primary insufficiency','Cortisol low, ACTH high'],['Secondary insufficiency','Cortisol low, ACTH low'],['Cushing disease','ACTH high, suppresses with high-dose dexamethasone'],['Ectopic ACTH','ACTH very high, does not suppress'],['Adrenal tumor or exogenous steroid','ACTH low']]},
+{id:'hpt',n:'HPT (thyroid)',ed:[['hyp','ant','TRH','s'],['ant','thy','TSH','s'],['thy','tis','T4 → T3','s'],['thy','ant','T3','i',-.3],['thy','hyp','T3','i',.45]],st:['TRH stimulates thyrotrophs; somatostatin restrains TSH.','TSH (Gs) drives iodide trapping, TPO activity, hormone release and thyroid growth.','Most output is T4; tissues deiodinate it to active T3.','T3 inside pituitary and hypothalamic cells provides negative feedback.'],dx:[['Primary hypothyroidism','TSH high, T4 low'],['Primary hyperthyroidism','TSH low, T4 high'],['Central hypothyroidism','TSH low or normal, T4 low'],['TSH-secreting adenoma / resistance','TSH normal or high with T4 high']]},
+{id:'hpgf',n:'HPG female',ed:[['hyp','ant','GnRH pulses','s'],['ant','ov','LH, FSH','s'],['ov','ute','estradiol, progesterone','s',-.75],['ov','brst','estradiol','s',.25],['ov','ant','estradiol ∓, inhibin','i',-.25],['ov','hyp','progesterone slows pulses','i',.5]],st:['GnRH must pulse; slower pulses favor FSH.','FSH grows follicles; granulosa aromatase makes estradiol from theca androgen (LH).','Inhibin B selectively suppresses FSH.','Sustained high estradiol switches to positive feedback → LH surge → ovulation.','The corpus luteum makes progesterone; without hCG it dies, hormones fall, and menses begin.'],dx:[['PCOS','LH : FSH raised, androgens high'],['Ovarian failure (POI, Turner, menopause)','FSH and LH high, estradiol low'],['Hypothalamic amenorrhea, Kallmann, high prolactin','LH, FSH and estradiol all low']]},
+{id:'hpgm',n:'HPG male',ed:[['hyp','ant','GnRH pulses','s'],['ant','tes','LH, FSH','s'],['tes','tis','testosterone → DHT','s'],['tes','ant','testosterone, inhibin B','i',-.25],['tes','hyp','testosterone','i',.5]],st:['LH drives Leydig testosterone; FSH drives Sertoli cells.','High intratesticular testosterone plus FSH supports spermatogenesis.','Testosterone feeds back mainly on LH; inhibin B feeds back on FSH.','5-alpha-reductase makes DHT for prostate, skin and external genitalia.'],dx:[['Primary hypogonadism (Klinefelter)','T low, LH and FSH high'],['Secondary hypogonadism','T low, LH and FSH low or normal'],['Androgen insensitivity','T and LH high'],['Exogenous androgens','LH and FSH low, small testes'],['Peripheral precocious puberty','T high with suppressed LH, small testes']]},
+{id:'gh',n:'GH / IGF-1',ed:[['hyp','ant','GHRH','s',.2],['hyp','ant','somatostatin','i',-.45],['gut','ant','ghrelin','s',.2],['ant','liv','GH','s'],['liv','tis','IGF-1','s',.2],['liv','ant','IGF-1','i',.3]],st:['GHRH stimulates and somatostatin inhibits GH; ghrelin also stimulates.','GH is pulsatile, highest in deep sleep; fasting, exercise and stress raise it; glucose lowers it.','GH acts directly (lipolysis, anti-insulin) and through liver IGF-1 (growth).','GH responds in minutes; IGF-1 integrates over days, so IGF-1 is the screening test.'],dx:[['Acromegaly','IGF-1 high; GH not suppressed by glucose'],['Laron syndrome','GH receptor defect: GH high, IGF-1 low']]},
+{id:'prl',n:'Prolactin',ed:[['hyp','ant','dopamine','i',-.35],['hyp','ant','TRH','s',.25],['ant','brst','prolactin','s'],['brst','hyp','suckling','s',.35],['ant','hyp','prolactin ⊣ GnRH','i',-.6]],st:['Prolactin is held down mainly by dopamine.','TRH and suckling increase it.','Prolactin makes milk and suppresses GnRH, so high prolactin lowers LH, FSH and sex steroids.'],dx:[['Prolactinoma','Galactorrhea, amenorrhea; dopamine agonists'],['Stalk compression','Mild prolactin rise from lost dopamine'],['Drugs','Antipsychotics and other dopamine blockers'],['Primary hypothyroidism','High TRH raises prolactin']]},
+{id:'post',n:'ADH & oxytocin',ed:[['hyp','post','axons carry ADH, oxytocin','s'],['post','kid','ADH (V2)','s'],['post','ute','oxytocin','s',.2],['post','brst','oxytocin','s',.25],['ute','hyp','cervical stretch','s',-.6],['brst','hyp','suckling','s',.35]],st:['Osmoreceptors and low volume trigger ADH.','V2 receptors insert aquaporin-2; V1 receptors constrict vessels.','Oxytocin rides a positive feedback loop in labor and a reflex with suckling.'],dx:[['Central DI','ADH low; urine concentrates after desmopressin'],['Nephrogenic DI','ADH high; no response'],['SIADH','Low sodium, concentrated urine']]},
+{id:'raas',n:'Renin–angiotensin–aldosterone',ed:[['kid','liv','renin','s',.25],['liv','ctx','Ang I → Ang II (ACE)','s',-.2],['ctx','kid','aldosterone','s',.3],['tis','ctx','high K⁺','s',-.3],['ant','ctx','ACTH (minor)','s',.35]],st:['Low afferent pressure, low distal salt or sympathetic firing releases renin.','Renin cuts liver angiotensinogen to angiotensin I; ACE (lung endothelium) makes angiotensin II.','Angiotensin II and high potassium act directly on the glomerulosa.','Aldosterone: sodium retained, potassium and hydrogen excreted. Pituitary failure spares aldosterone.'],dx:[['Primary aldosteronism (Conn)','Aldosterone high, renin low'],['Secondary aldosteronism','Both high (e.g. renal artery stenosis)'],['Addison disease','Aldosterone low, renin high']]},
+{id:'ca',n:'Calcium & vitamin D',ed:[['pth','bone','PTH','s'],['pth','kid','PTH','s',.2],['liv','kid','25-OH vitamin D','s',-.2],['kid','gut','calcitriol','s',.15],['kid','pth','calcitriol','i',-.3],['bone','kid','FGF-23','i',.35],['thy','bone','calcitonin','i',-.25]],st:['Low free calcium releases PTH through the calcium-sensing receptor.','PTH: bone resorption, renal calcium reabsorption, phosphate excretion, more 1-alpha-hydroxylase.','Calcitriol raises gut calcium and phosphate absorption and suppresses PTH.','FGF-23 lowers phosphate and blocks calcitriol production.'],dx:[['Primary hyperparathyroidism','Ca high, PTH high, phosphate low'],['Secondary (CKD)','Ca low/normal, PTH high, phosphate high'],['Hypoparathyroidism','Ca low, PTH low, phosphate high'],['Malignancy (PTHrP)','Ca high, PTH low']]},
+{id:'glu',n:'Glucose',ed:[['gut','pan','GLP-1, GIP','s',.2],['pan','liv','insulin, glucagon','s',-.15],['pan','tis','insulin (GLUT4)','s',.2],['ctx','liv','cortisol','s',.2],['med','liv','epinephrine','s',.25]],st:['Fed: insulin stores fuel, puts GLUT4 into muscle and fat, blocks lipolysis and ketogenesis.','Fasting: glucagon drives glycogenolysis, gluconeogenesis and ketogenesis.','Cortisol, epinephrine and GH oppose insulin.'],dx:[['DKA','Absolute insulin lack: ketones, acidosis, total-body potassium depleted'],['HHS','Enough insulin to block ketosis; extreme glucose'],['Hypoglycemia workup','Insulin with C-peptide separates insulinoma from injected insulin']]},
+{id:'cat',n:'Catecholamines',ed:[['hyp','med','sympathetic ACh (nicotinic)','s',.35],['ctx','med','cortisol induces PNMT','s',.0001],['med','tis','epinephrine, NE','s',-.2]],st:['Preganglionic sympathetic fibers release acetylcholine onto nicotinic receptors on chromaffin cells.','Tyrosine hydroxylase is the control point.','Cortisol-rich portal blood from the cortex induces PNMT, so most output is epinephrine.'],dx:[['Pheochromocytoma','Metanephrines high'],['Cortex cut off from medulla','Less epinephrine made']]},
+{id:'preg',n:'Pregnancy',ed:[['pla','ov','hCG rescues corpus luteum','s',.3],['ov','ute','progesterone (early)','s',-.75],['pla','ute','progesterone (later)','s'],['pla','tis','hPL','s',.2],['pla','brst','estrogen, progesterone','s',-.4],['post','ute','oxytocin (labor)','s',.2]],st:['hCG appears within days of implantation, doubles every 48–72 hours and keeps the corpus luteum alive.','The placenta takes over progesterone production in the first trimester (sources range 7–12 weeks).','Estriol needs fetal adrenal DHEA-S and fetal liver 16-alpha-hydroxylase.','hPL causes maternal insulin resistance.'],dx:[['Ectopic or failing pregnancy','hCG rises too slowly'],['Molar pregnancy','hCG very high'],['Anencephaly','Estriol very low (no fetal ACTH)']]},
+{id:'sex',n:'Sexual development',ed:[['pla','tes','hCG → fetal testosterone','s',.2],['tes','ute','AMH ⊣ Müllerian ducts','i',-.2],['tes','pro','testosterone → DHT','s',.15]],st:['SRY on the Y chromosome turns the gonad into a testis (weeks 6–7).','Sertoli cells make AMH: Müllerian ducts regress.','Leydig testosterone (driven by placental hCG, then fetal LH) keeps the Wolffian ducts.','DHT forms the penis, scrotum and prostate.','No testis: no AMH, no testosterone, so female development by default.'],dx:[['5-alpha-reductase deficiency','Testes, no Müllerian, Wolffian present, ambiguous external genitalia'],['Androgen insensitivity','Testes, no Müllerian, no Wolffian, female external genitalia'],['Swyer / Turner','Streak gonads, uterus present'],['MRKH','Normal ovaries, no uterus']]},
+{id:'lact',n:'Lactation',ed:[['pla','brst','progesterone blocks milk','i',-.35],['ant','brst','prolactin (+ hPL)','s'],['brst','hyp','suckling','s',.35],['hyp','ant','dopamine','i',-.35],['post','brst','oxytocin (ejection)','s',.25],['ant','hyp','prolactin ⊣ GnRH','i',-.6]],st:['Estrogen builds ducts; progesterone builds lobules and alveoli; prolactin and hPL mature the secretory cells.','Milk is blocked until delivery by high progesterone (and estrogen).','At delivery progesterone falls and milk starts.','Suckling raises prolactin (milk synthesis) and oxytocin (milk ejection).','Prolactin suppresses GnRH: lactational amenorrhea.'],dx:[['Sheehan syndrome','Failure to lactate is the first sign'],['Galactorrhea','Prolactinoma, dopamine blockers, hypothyroidism']]},
+{id:'mel',n:'Melatonin',ed:[['hyp','pin','SCN → sympathetic NE (dark)','s',.3]],st:['Light reaches the suprachiasmatic nucleus through the retina.','In darkness, sympathetic norepinephrine drives pinealocytes to make melatonin.'],dx:[]}
+];
+/* ---------------- MAP DRAW ---------------- */
+const map=$('#map');let ax=null,sel='hyp';
+const W=n=>Math.max(130,n.n.length*9.4+28)+40;
+function path(a,b,c){const A=N[a],B=N[b];const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy);
+ const ux=dx/L,uy=dy/L;const sa=Math.min(W(A)/2/Math.abs(ux||1e-6),22/Math.abs(uy||1e-6)),sb=Math.min(W(B)/2/Math.abs(ux||1e-6),22/Math.abs(uy||1e-6));
+ const x1=A.x+ux*(sa+4),y1=A.y+uy*(sa+4),x2=B.x-ux*(sb+10),y2=B.y-uy*(sb+10);
+ const mx=(x1+x2)/2-uy*L*c,my=(y1+y2)/2+ux*L*c;return{d:`M${x1},${y1} Q${mx},${my} ${x2},${y2}`,lx:(x1+2*mx+x2)/4,ly:(y1+2*my+y2)/4}}
+function drawMap(){
+ const a=AX.find(x=>x.id===ax),on=new Set(a?a.ed.flatMap(e=>[e[0],e[1]]):Object.keys(N));
+ let s=`<defs><marker id="ms" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8fd3ff"/></marker><marker id="mi" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M5,0V10" stroke="#ff5c8a" stroke-width="3"/></marker></defs>`;
+ s+=`<g fill="#0e3157" opacity=".6"><ellipse cx="725" cy="130" rx="112" ry="124"/><path d="M690 240L760 240L765 285C860 295 930 315 950 360L1010 620C1018 650 985 660 975 635L925 430L915 640C930 720 950 800 940 840L900 1060L760 1060L735 880L715 880L690 1060L550 1060L510 840C500 800 520 720 535 640L525 430L475 635C465 660 432 650 440 620L500 360C520 315 590 295 685 285Z"/></g><path d="M640 125c0-44 42-70 85-70s88 26 88 70c0 34-28 54-56 56-12 13-44 13-58 0-32-2-59-22-59-56z" fill="none" stroke="#24496f" stroke-width="2"/>`;
+ let lab='';
+ if(a)a.ed.forEach(e=>{const p=path(e[0],e[1],e[4]??(e[3]==='i'?-.22:.1));s+=`<path class="edge ${e[3]}" d="${p.d}" marker-end="url(#m${e[3]})"/>`;
+  const w=e[2].length*8.1+16;lab+=`<g class="elab ${e[3]}"><rect x="${p.lx-w/2}" y="${p.ly-12}" width="${w}" height="23" rx="6"/><text x="${p.lx}" y="${p.ly+5}" text-anchor="middle">${e[2]}</text></g>`});
+ for(const k in N){const n=N[k],w=W(n);s+=`<g class="node ${on.has(k)?'':'dim'} ${k===sel?'sel':''} ${hits.has(k)?'hit':''}" data-k="${k}" tabindex="0" role="button" aria-label="${n.n}"><rect x="${n.x-w/2}" y="${n.y-23}" width="${w}" height="46" rx="23"/><g class="ico" transform="translate(${n.x-w/2+25},${n.y})">${ICO[k]||''}</g><text x="${n.x+20}" y="${n.y+6}" text-anchor="middle">${n.n}</text></g>`}
+ map.innerHTML=s+lab;}
+const li=a=>a.length?'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>':'';
+const dxl=a=>a.map(d=>`<div class="dx"><b>${d[0]}</b><br>${d[1]}</div>`).join('');
+function showNode(k){sel=k;const n=N[k];$('#panel').innerHTML=`<h2>${n.n}</h2><p class="sub">${n.sub}</p>${n.h.length?'<h3>Hormones</h3>'+li(n.h):''}${n.e.length?'<h3>Enzymes &amp; mechanisms</h3>'+li(n.e):''}${n.dx.length?'<h3>Diseases &amp; patterns</h3>'+dxl(n.dx):''}${n.rx.length?'<h3>Drugs</h3>'+n.rx.map(r=>`<span class="tag">${r}</span>`).join(''):''}`;drawMap()}
+function showAxis(){const a=AX.find(x=>x.id===ax);if(!a)return showNode(sel);$('#panel').innerHTML=`<h2>${a.n}</h2><h3>How it runs</h3><ol style="padding-left:20px;margin:4px 0">${a.st.map(x=>`<li>${x}</li>`).join('')}</ol>${a.dx.length?'<h3>Lab patterns &amp; diseases</h3>'+dxl(a.dx):''}<p class="note">Tap a gland for its full card.</p>`;drawMap()}
+$('#axes').innerHTML=`<button class="chip" data-a="" aria-pressed="true">All glands</button>`+AX.map(a=>`<button class="chip" data-a="${a.id}" aria-pressed="false">${a.n}</button>`).join('');
+$('#axes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ax=b.dataset.a||null;document.querySelectorAll('#axes .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));ax?showAxis():showNode(sel)});
+const pick=e=>{const g=e.target.closest('.node');if(g)showNode(g.dataset.k)};
+map.addEventListener('click',pick);map.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
+let hits=new Set();
+$('#q').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();hits=new Set();if(q.length>2)for(const k in N){if(JSON.stringify(N[k]).toLowerCase().includes(q))hits.add(k)}drawMap()});
+
+/* ---------------- ADRENAL ---------------- */
+const Z=[
+{k:'cap',r:230,c:'#2b5a86',n:'Capsule',t:'Connective tissue. Arteries enter here and blood flows inward through the cortex to the medulla, which is why cortisol-rich blood bathes the chromaffin cells.',h:[],dx:[]},
+{k:'g',r:212,c:'#4fa3d1',n:'Zona glomerulosa — "salt"',t:'Thin outer layer of small cell clusters.',h:['Aldosterone (mineralocorticoid)'],en:['Has aldosterone synthase (CYP11B2), found only here','Lacks 17-alpha-hydroxylase, so it cannot make cortisol or androgens'],ctl:['Angiotensin II and high potassium (main drivers)','ACTH: minor'],dx:[['Conn syndrome','High aldosterone, low renin, hypertension, low potassium, metabolic alkalosis'],['Addison disease','Aldosterone lost too: low sodium, high potassium, high renin']]},
+{k:'f',r:180,c:'#7cc6e8',n:'Zona fasciculata — "sugar"',t:'Thickest layer; columns of lipid-rich, foamy cells.',h:['Cortisol (glucocorticoid)','Some androgens'],en:['17-alpha-hydroxylase, 21-hydroxylase, 11-beta-hydroxylase (CYP11B1)'],ctl:['ACTH (trophic: grows or shrinks with ACTH)','Cortisol feeds back on CRH and ACTH'],dx:[['Cushing syndrome','Central obesity, striae, proximal weakness, high glucose, bone loss'],['Atrophy','After long-term glucocorticoid treatment; taper to avoid crisis']]},
+{k:'r',r:118,c:'#bfe4f5',n:'Zona reticularis — "sex"',t:'Innermost cortex; network of cords.',h:['DHEA, DHEA-S, androstenedione'],en:['High 17,20-lyase activity','Little 17-beta-HSD or aromatase, so it makes weak androgens, not much testosterone or estrogen'],ctl:['ACTH'],dx:[['CAH (21-hydroxylase)','Blocked precursors shunt here: androgen excess, virilization'],['Adrenarche','Rising adrenal androgens before puberty: pubic and axillary hair']]},
+{k:'m',r:78,c:'#ffe27a',n:'Medulla',t:'Chromaffin cells derived from neural crest, innervated by preganglionic sympathetic fibers.',h:['Epinephrine (~80%), norepinephrine (~20%)'],en:['Tyrosine hydroxylase (rate-limiting)','Dopamine beta-hydroxylase','PNMT: norepinephrine → epinephrine, induced by cortisol from the cortex'],ctl:['Acetylcholine on nicotinic receptors'],dx:[['Pheochromocytoma','Paroxysmal high blood pressure, sweating, palpitations; measure metanephrines; alpha-block before beta-block'],['Neuroblastoma','Childhood tumor of neural crest cells']]}];
+let zsel='g';
+function drawAdr(){let s='';const cx=250,cy=260;
+ Z.forEach(z=>{s+=`<circle class="z" data-z="${z.k}" cx="${cx}" cy="${cy}" r="${z.r}" fill="${z.c}" stroke="${z.k===zsel?'#ffffff':'#0a2540'}" stroke-width="${z.k===zsel?4:2}" style="cursor:pointer"/>`});
+ const ly={cap:60,g:150,f:250,r:350,m:440},mr={cap:221,g:196,f:149,r:98,m:40},an={cap:-55,g:-30,f:-3,r:22,m:45};
+ Z.forEach(z=>{const y=ly[z.k],a=an[z.k]*Math.PI/180,px=cx+mr[z.k]*Math.cos(a),py=cy+mr[z.k]*Math.sin(a);s+=`<line x1="${px}" y1="${py}" x2="505" y2="${y}" stroke="#ffffff" stroke-opacity=".7" stroke-width="1.2"/><circle cx="${px}" cy="${py}" r="4.5" fill="#fff" stroke="#0a2540"/><text x="512" y="${y+6}" fill="${z.k===zsel?'#ffe27a':'#f4f8fc'}" font-size="18" font-weight="${z.k===zsel?700:400}" data-z="${z.k}" style="cursor:pointer">${z.n.split(' —')[0]}</text>`});
+ $('#adr').innerHTML=s;const z=Z.find(x=>x.k===zsel);
+ $('#apanel').innerHTML=`<h2>${z.n}</h2><p class="sub">${z.t}</p>${z.h.length?'<h3>Makes</h3>'+li(z.h):''}${z.en?'<h3>Enzymes</h3>'+li(z.en):''}${z.ctl?'<h3>Controlled by</h3>'+li(z.ctl):''}${z.dx.length?'<h3>Diseases</h3>'+dxl(z.dx):''}`}
+$('#adr').addEventListener('click',e=>{const t=e.target.closest('[data-z]');if(t){zsel=t.dataset.z;drawAdr()}});
+
+/* ---------------- STEROID ---------------- */
+const X=[110,330,550,770],Y=[45,135,250,360,465,560];
+const M={chol:[0,0,'Cholesterol'],preg:[0,1,'Pregnenolone'],ohpreg:[1,1,'17-OH pregnenolone'],dhea:[2,1,'DHEA'],prog:[0,2,'Progesterone'],ohp:[1,2,'17-OH progesterone'],andro:[2,2,'Androstenedione'],estrone:[3,2,'Estrone'],doc:[0,3,'11-Deoxycorticosterone'],dcort:[1,3,'11-Deoxycortisol'],testo:[2,3,'Testosterone'],e2:[3,3,'Estradiol'],cortico:[0,4,'Corticosterone'],cortisol:[1,4,'Cortisol'],dht:[2,4,'DHT'],aldo:[0,5,'Aldosterone']};
+const R=[['chol','preg','StAR + CYP11A1 (desmolase)','scc'],['preg','ohpreg','17α-hydroxylase','17a'],['ohpreg','dhea','17,20-lyase','1720'],['prog','ohp','17α-hydroxylase','17a'],['ohp','andro','17,20-lyase','1720'],['preg','prog','3β-HSD','3b'],['ohpreg','ohp','3β-HSD','3b'],['dhea','andro','3β-HSD','3b'],['prog','doc','21-hydroxylase','21'],['ohp','dcort','21-hydroxylase','21'],['doc','cortico','11β-hydroxylase','11b'],['dcort','cortisol','11β-hydroxylase','11b'],['cortico','aldo','aldosterone synthase','as'],['andro','testo','17β-HSD','17b'],['andro','estrone','aromatase','aro'],['testo','e2','aromatase','aro'],['testo','dht','5α-reductase','5a']];
+const D=[
+{k:'none',n:'Normal',b:[],up:[],dn:[],t:'Every steroid starts as cholesterol. Which product a cell makes depends on which later enzymes it has: glomerulosa has aldosterone synthase; fasciculata and reticularis have 17α-hydroxylase; granulosa and fat have aromatase; prostate and skin have 5α-reductase.',p:[]},
+{k:'scc',n:'StAR (lipoid CAH)',b:['scc'],up:['chol'],dn:Object.keys(M).filter(x=>x!=='chol'),t:'Congenital lipoid adrenal hyperplasia. Cholesterol cannot enter the mitochondrion, so neither adrenals nor gonads make any steroid. Very rare.',p:['Adrenal insufficiency with salt wasting','No sex steroids']},
+{k:'21',n:'21-hydroxylase',b:['21'],up:['prog','ohp','andro','dhea','testo'],dn:['doc','cortico','aldo','dcort','cortisol'],t:'Most common CAH. Cortisol and aldosterone cannot be made; high ACTH pushes precursors into androgens. Marker: high 17-hydroxyprogesterone.',p:['Salt wasting: low Na⁺, high K⁺, low BP, high renin','46,XX: ambiguous genitalia','46,XY: normal genitalia, later salt crisis or early puberty','Treat: glucocorticoid (also suppresses ACTH) ± fludrocortisone']},
+{k:'11b',n:'11β-hydroxylase',b:['11b'],up:['doc','dcort','andro','testo'],dn:['cortico','aldo','cortisol'],t:'The hypertensive CAH. DOC builds up and acts like aldosterone, even though aldosterone itself is low.',p:['Hypertension, low K⁺, metabolic alkalosis, low renin','Virilization of 46,XX; early puberty in boys']},
+{k:'17a',n:'17α-hydroxylase',b:['17a','1720'],up:['prog','doc','cortico'],dn:['ohpreg','ohp','dhea','andro','dcort','cortisol','testo','e2','estrone','dht'],t:'Cortisol and all sex steroids fail; the aldosterone side is pushed. DOC causes hypertension with low K⁺ and low renin; aldosterone normal or low. Corticosterone partly covers glucocorticoid needs. 17-OHP is NOT raised.',p:['46,XX: primary amenorrhea, no secondary sex characteristics','46,XY: undervirilized','High LH (no feedback)','Treat: glucocorticoid + spironolactone']},
+{k:'5a',n:'5α-reductase',b:['5a'],up:['testo'],dn:['dht'],t:'Testosterone is normal but cannot become DHT, which shapes the external genitalia and prostate in the fetus.',p:['46,XY ambiguous genitalia at birth','Virilization at puberty (testosterone rises)','Internal male structures normal']},
+{k:'aro',n:'Aromatase',b:['aro'],up:['andro','testo'],dn:['estrone','e2'],t:'Androgens cannot become estrogens. In pregnancy, placental aromatase deficiency lets fetal androgens virilize the mother.',p:['Androgen excess with estrogen deficiency']},
+{k:'keto',n:'Drug: ketoconazole',drug:1,b:['scc','17a','1720','11b'],up:[],dn:['cortisol','testo','dht','e2'],t:'Blocks CYP11A1, CYP17A1 and CYP11B1 in adrenal and gonad. Used off-label for Cushing syndrome (levoketoconazole approved).',p:['Liver toxicity (boxed warning)','Gynecomastia and hypogonadism','Inhibits CYP3A4; QT prolongation']},
+{k:'mety',n:'Drug: metyrapone',drug:1,b:['11b'],up:['doc','dcort','andro'],dn:['cortisol'],t:'Blocks 11β-hydroxylase. Used for the ACTH-reserve test and for Cushing syndrome; acts fast.',p:['DOC rises: hypertension, low K⁺','Androgens rise: hirsutism, acne']},
+{k:'fin',n:'Drug: finasteride',drug:1,b:['5a'],up:['testo'],dn:['dht'],t:'5α-reductase inhibitor for BPH and male-pattern hair loss.',p:['Lowers PSA; sexual side effects']},
+{k:'ai',n:'Drug: letrozole / anastrozole',drug:1,b:['aro'],up:['andro','testo'],dn:['estrone','e2'],t:'Aromatase inhibitors. Letrozole is first-line for ovulation induction in PCOS: lower estrogen feedback lets FSH rise.',p:[]}];
+let dsel='none';
+function drawSter(){const d=D.find(x=>x.k===dsel);let s='',labs='';
+ const bands=[[X[0],'Mineralocorticoids · glomerulosa'],[X[1],'Glucocorticoids · fasciculata'],[X[2],'Androgens · reticularis, gonads'],[X[3],'Estrogens · granulosa, fat, placenta']];
+ bands.forEach(([x,t])=>{s+=`<rect x="${x-100}" y="88" width="200" height="530" rx="12" fill="#0f2f52" opacity=".7"/><text x="${x}" y="610" text-anchor="middle" font-size="12" fill="#a9c2da">${t}</text>`});
+ R.forEach(r=>{const[a,b,l,e]=r;const A=M[a],B=M[b];let x1=X[A[0]],y1=Y[A[1]],x2=X[B[0]],y2=Y[B[1]];const bl=d.b.includes(e);
+  const hz=y1===y2;if(hz){x1+=92;x2-=92}else{y1+=19;y2-=19}
+  s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${bl?'#ff5c8a':'#8fd3ff'}" stroke-width="${bl?4:2}" ${bl?'stroke-dasharray="6 5"':''} marker-end="url(#${bl?'sx':'sa'})"/>`;
+  const mx=(x1+x2)/2,my=(y1+y2)/2,w=l.length*6.6+12;labs+=`<g><rect x="${hz?mx-w/2:mx+6}" y="${hz?(y1===Y[1]?my+8:my-43):my-10}" width="${w}" height="19" rx="5" fill="${bl?'#ff5c8a':'#0a2540'}" stroke="${hz?'#3c6c99':'none'}"/><text x="${hz?mx:mx+6+w/2}" y="${hz?(y1===Y[1]?my+22:my-29):my+4}" text-anchor="middle" font-size="12" fill="${bl?'#2a0612':'#cfe7f7'}" font-weight="${bl?700:400}">${l}</text></g>`});
+ for(const k in M){const[c,r,n]=M[k];const up=d.up.includes(k),dn=d.dn.includes(k);
+  s+=`<g opacity="${dn?.28:1}"><rect x="${X[c]-90}" y="${Y[r]-18}" width="180" height="36" rx="9" fill="${up?'#ffe27a':'#173e66'}" stroke="${up?'#fff':'#3c6c99'}"/><text x="${X[c]}" y="${Y[r]+5}" text-anchor="middle" font-size="14" font-weight="500" fill="${up?'#0a2540':'#f4f8fc'}">${n}${up?' ↑':dn?' ↓':''}</text></g>`}
+ $('#ster').innerHTML=`<defs><marker id="sa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8fd3ff"/></marker><marker id="sx" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1L9,9M9,1L1,9" stroke="#ff5c8a" stroke-width="2.5"/></marker></defs>`+s+labs;
+ $('#spanel').innerHTML=`<h2>${d.n}</h2><p>${d.t}</p>${d.p.length?'<h3>'+(d.drug?'Notes':'Presentation')+'</h3>'+li(d.p):''}${d.k==='none'?'<h3>Key enzyme facts</h3>'+li(['StAR is rate-limiting; ACTH turns it on fast','All zones have desmolase','Adrenal makes little testosterone or estrogen (little 17β-HSD, aromatase)','Placenta lacks CYP17, so it needs fetal DHEA-S to make estriol']):''}<p class="note">↑ builds up · ↓ cannot be made (or falls)</p>`}
+$('#defs').innerHTML=D.map(d=>`<button class="chip ${d.drug?'':'k'}" data-d="${d.k}" aria-pressed="${d.k===dsel}">${d.n}</button>`).join('');
+$('#defs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dsel=b.dataset.d;document.querySelectorAll('#defs .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));drawSter()});
+
+/* ---------------- CYCLE & PREGNANCY ---------------- */
+const g=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s));
+const CYC={len:28,unit:'Day',curves:[
+ ['FSH','#8fd3ff',d=>.35+.35*g(d,3,2.5)+.35*g(d,14,.9)+.2*g(d,28,2)],
+ ['LH','#ffe27a',d=>.18+.78*g(d,14,.8)],
+ ['Estradiol','#ff5c8a',d=>.12+.75*g(d,12.5,2)+.38*g(d,21,3)],
+ ['Progesterone','#c8f2b0',d=>.05+.8*g(d,21,3.2)]],
+ ph:[[1,5,'Menses','Estrogen and progesterone have fallen; the functional endometrium sheds. FSH, released from feedback, recruits a cohort of follicles.'],[6,11,'Follicular (proliferative)','One dominant follicle is selected. Granulosa aromatase turns theca androgen into estradiol, which proliferates the endometrium. Estradiol and inhibin B pull FSH down (negative feedback). GnRH pulses about hourly.'],[12,15,'LH surge & ovulation','Estradiol held high for long enough flips to positive feedback: the LH surge (with a smaller FSH peak) triggers ovulation and luteinization.'],[16,25,'Luteal (secretory)','The corpus luteum makes progesterone, estradiol and inhibin A. Progesterone makes the endometrium secretory, raises body temperature and slows GnRH pulses (about every 3 hours), keeping LH and FSH low.'],[26,28,'Luteal regression','Without hCG the corpus luteum dies after about two weeks. Hormones fall, FSH starts to rise, and menses follow.']]};
+const PRG={len:40,unit:'Week',curves:[
+ ['hCG','#ffe27a',w=>w<3?0:.95*g(w,9.5,3.2)+.25*(w>12)],
+ ['Progesterone','#c8f2b0',w=>.12+.85*(w/40)**1.4],
+ ['Estriol','#ff5c8a',w=>.05+.85*(w/40)**2],
+ ['hPL','#8fd3ff',w=>w<5?0:.9*((w-5)/35)**1.2]],
+ ph:[[1,4,'Fertilization & implantation','hCG from the syncytiotrophoblast appears within a day or two of implantation, detectable in serum 6–9 days after fertilization.'],[5,7,'Corpus luteum rescued','hCG acts on the LH receptor to keep the corpus luteum making progesterone and estrogen, doubling every 48–72 hours. Losing the ovaries now loses the pregnancy without progesterone support.'],[8,12,'Luteal–placental shift','hCG peaks around 8–10 weeks. The placenta takes over progesterone (sources range from 7–9 to 8–12 weeks). hCG\'s weak TSH-like action can cause gestational thyrotoxicosis and hyperemesis.'],[13,30,'Placental phase','Progesterone rises with placental mass. Estriol, made from fetal adrenal DHEA-S via fetal liver 16-hydroxylation, tracks fetal well-being. hPL drives maternal insulin resistance.'],[31,40,'Late pregnancy & labor','High estrogen and progesterone prepare the breast but block milk until delivery. At labor, oxytocin and prostaglandins drive contractions; afterward prolactin and suckling-driven oxytocin run lactation.']]};
+let cm=CYC,cd=1,timer=null;
+function drawCyc(){const sv=$('#cyc'),Wd=720,H=360,l=46,r=14,t=24,b=44,pw=Wd-l-r,ph=H-t-b,X2=d=>l+(d-1)/(cm.len-1)*pw,Y2=v=>t+ph*(1-v);let s='';
+ cm.ph.forEach(p=>{s+=`<rect x="${X2(p[0])}" y="${t}" width="${X2(Math.min(p[1]+1,cm.len))-X2(p[0])}" height="${ph}" fill="${p[0]<=cd&&cd<=p[1]?'#173e66':'transparent'}"/>`});
+ for(let d=1;d<=cm.len;d+=cm.len>30?5:3)s+=`<text x="${X2(d)}" y="${H-24}" text-anchor="middle" font-size="12" fill="#a9c2da">${d}</text>`;
+ s+=`<text x="${l}" y="${H-6}" font-size="12" fill="#a9c2da">${cm.unit}</text><line x1="${l}" y1="${t+ph}" x2="${l+pw}" y2="${t+ph}" stroke="#3c6c99"/>`;
+ cm.curves.forEach(([n,c,f],i)=>{let p='';for(let d=1;d<=cm.len;d+=.25)p+=(p?'L':'M')+X2(d).toFixed(1)+','+Y2(Math.min(1,f(d))).toFixed(1);s+=`<path d="${p}" fill="none" stroke="${c}" stroke-width="3"/><rect x="${l+8+i*120}" y="6" width="14" height="4" fill="${c}"/><text x="${l+26+i*120}" y="12" font-size="13" fill="#f4f8fc">${n}</text>`});
+ s+=`<line x1="${X2(cd)}" y1="${t}" x2="${X2(cd)}" y2="${t+ph}" stroke="#fff" stroke-width="2"/>`;
+ cm.curves.forEach(([n,c,f])=>{s+=`<circle cx="${X2(cd)}" cy="${Y2(Math.min(1,f(cd)))}" r="5" fill="${c}" stroke="#0a2540" stroke-width="2"/>`});
+ sv.innerHTML=s;$('#dlab').textContent=`${cm.unit} ${cd}`;
+ const p=cm.ph.find(p=>p[0]<=cd&&cd<=p[1])||cm.ph[cm.ph.length-1];
+ const lv=cm.curves.map(([n,c,f])=>{const v=f(cd),pv=f(Math.max(1,cd-1));return`<span class="tag" style="border-left:4px solid ${c}">${n} ${v>pv+.01?'rising':v<pv-.01?'falling':'steady'}</span>`}).join('');
+ $('#cpanel').innerHTML=`<h2>${p[2]}</h2><p class="sub">${cm.unit}s ${p[0]}–${p[1]}</p><p>${p[3]}</p><h3>Right now</h3>${lv}`+(cm===CYC?'<h3>Phase clues</h3>'+li(['LH pulses: ~hourly before ovulation, ~every 3 h in the luteal phase','Proliferative endometrium = estrogen; secretory = progesterone','Inhibin B (follicular) and inhibin A (luteal) both restrain FSH']):'<h3>Fetoplacental unit</h3>'+li(['Mother: cholesterol','Placenta: desmolase, 3β-HSD, aromatase — no CYP17','Fetal adrenal: DHEA-S','Fetal liver: 16α-hydroxylase']))}
+$('#cmode').innerHTML=`<button class="chip" data-m="c" aria-pressed="true">Menstrual cycle</button><button class="chip" data-m="p" aria-pressed="false">Pregnancy</button>`;
+$('#cmode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cm=b.dataset.m==='c'?CYC:PRG;cd=1;$('#day').max=cm.len;$('#day').value=1;$('#day').setAttribute('aria-label',cm.unit);document.querySelectorAll('#cmode .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));drawCyc()});
+$('#day').addEventListener('input',e=>{cd=+e.target.value;drawCyc()});
+$('#play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('#play').textContent='▶ Play';return}$('#play').textContent='❚❚ Pause';timer=setInterval(()=>{cd=cd>=cm.len?1:cd+1;$('#day').value=cd;drawCyc()},cm===CYC?450:300)});
+
+/* ---------------- TABS ---------------- */
+const tabs=$('#tabs');
+function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))}
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;go(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)});
+const h0=location.hash.slice(1);if(['map','adrenal','steroid','cycle','basics'].includes(h0))go(h0);
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['map','adrenal','steroid','cycle','basics'].includes(h))go(h)});
+showNode('hyp');drawAdr();drawSter();drawCyc();
+}
+</script>
+</body></html>
